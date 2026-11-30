@@ -1,0 +1,110 @@
+id = "qoj"
+name = "QOJ"
+version = "1.0.0"
+description = "同步 QOJ 提交记录、近期比赛与题面元数据（支持原生 0–10 难度档位与无 Cookie 优雅降级）"
+author = "lihaoze123"
+entry = "index.js"
+capabilities = ["oj_source"]
+
+[permissions]
+domains = ["qoj.ac"]
+workspace_read = false
+
+[[credentials]]
+key = "cookie"
+label = "Cookie（可选）"
+secret = true
+required = false
+placeholder = "粘贴浏览器请求头中的 Cookie 字符串（用于同步个人页与提交记录）"
+
+[oj]
+short_name = "QOJ"
+handle_placeholder = "输入 QOJ 用户名或主页链接"
+handle_placeholder_en = "Enter QOJ username or profile URL"
+slug_prefix = "qoj"
+
+[oj.web_login]
+login_url = "https://qoj.ac/login"
+origin = "https://qoj.ac"
+check_js = "Boolean(document.querySelector('a[href^=\"/user/profile/\"]') && !location.pathname.startsWith('/login'))"
+extract_handle_js = "(document.querySelector('a[href^=\"/user/profile/\"]')?.getAttribute('href')?.match(/^\\/user\\/profile\\/([^/?#]+)/)?.[1] ?? null)"
+
+[difficulty]
+kind = "tiers"
+
+[[difficulty.tiers]]
+value = 0
+label = "D0"
+label_en = "D0"
+color = "#28a745"
+priority = 800
+
+[[difficulty.tiers]]
+value = 1
+label = "D1"
+label_en = "D1"
+color = "#28a745"
+priority = 1070
+
+[[difficulty.tiers]]
+value = 2
+label = "D2"
+label_en = "D2"
+color = "#28a745"
+priority = 1340
+
+[[difficulty.tiers]]
+value = 3
+label = "D3"
+label_en = "D3"
+color = "#17a2b8"
+priority = 1610
+
+[[difficulty.tiers]]
+value = 4
+label = "D4"
+label_en = "D4"
+color = "#17a2b8"
+priority = 1880
+
+[[difficulty.tiers]]
+value = 5
+label = "D5"
+label_en = "D5"
+color = "#007bff"
+priority = 2150
+
+[[difficulty.tiers]]
+value = 6
+label = "D6"
+label_en = "D6"
+color = "#007bff"
+priority = 2420
+
+[[difficulty.tiers]]
+value = 7
+label = "D7"
+label_en = "D7"
+color = "#e6a100"
+priority = 2690
+
+[[difficulty.tiers]]
+value = 8
+label = "D8"
+label_en = "D8"
+color = "#e6a100"
+priority = 2960
+
+[[difficulty.tiers]]
+value = 9
+label = "D9"
+label_en = "D9"
+color = "#dc3545"
+priority = 3230
+
+[[difficulty.tiers]]
+value = 10
+label = "D10"
+label_en = "D10"
+color = "#dc3545"
+priority = 3500

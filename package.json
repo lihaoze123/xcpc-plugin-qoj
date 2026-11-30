@@ -1,0 +1,12 @@
+{
+  "name": "xcpc-plugin-qoj",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "QOJ (qoj.ac) OJ data source plugin for XCPC Workstation.",
+  "scripts": {
+    "test": "node --test index.test.mjs",
+    "build": "rm -rf dist && mkdir -p dist && cp manifest.toml index.js dist/",
+    "pack": "npm run build && xcpc plugin check dist && xcpc plugin pack dist --output qoj-1.0.0.zip"
+  }
+}
