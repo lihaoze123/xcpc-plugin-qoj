@@ -1,6 +1,6 @@
 id = "qoj"
 name = "QOJ"
-version = "1.0.0"
+version = "1.0.1"
 description = "同步 QOJ 提交记录、近期比赛与题面元数据（支持原生 0–10 难度档位与无 Cookie 优雅降级）"
 author = "lihaoze123"
 entry = "index.js"
@@ -26,8 +26,8 @@ slug_prefix = "qoj"
 [oj.web_login]
 login_url = "https://qoj.ac/login"
 origin = "https://qoj.ac"
-check_js = "Boolean(document.querySelector('a[href^=\"/user/profile/\"]') && !location.pathname.startsWith('/login'))"
-extract_handle_js = "(document.querySelector('a[href^=\"/user/profile/\"]')?.getAttribute('href')?.match(/^\\/user\\/profile\\/([^/?#]+)/)?.[1] ?? null)"
+check_js = "Boolean(document.querySelector('a[href*=\"/logout\"]') && !location.pathname.startsWith('/login'))"
+extract_handle_js = "(() => { const a = document.querySelector('.dropdown-menu a[href*=\"/user/profile/\"], .nav-item.dropdown a[href*=\"/user/profile/\"], nav a[href*=\"/user/profile/\"]'); const m = a?.getAttribute('href')?.match(/\\/user\\/profile\\/([^/?#]+)/); if (m) return decodeURIComponent(m[1]); const u = document.querySelector('.nav-item.dropdown .uoj-username'); return u?.textContent?.trim() || null; })()"
 
 [difficulty]
 kind = "tiers"

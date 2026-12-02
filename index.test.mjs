@@ -369,3 +369,106 @@ test("fetchProblem distinguishes D0 vs unlabeled null and handles PDF vs HTML st
 
   assert.equal(plugin.fetchProblem({}, "99999999"), null);
 });
+
+test("manifest.toml web_login checks /logout and extracts handle only from navbar dropdown", () => {
+  const raw = fs.readFileSync(path.join(__dirname, "manifest.toml"), "utf8");
+  const checkMatch = raw.match(/^check_js\s*=\s*"((?:[^"\\]|\\.)*)"/m);
+  const extractMatch = raw.match(/^extract_handle_js\s*=\s*"((?:[^"\\]|\\.)*)"/m);
+  assert.ok(checkMatch, "check_js must be declared");
+  assert.ok(extractMatch, "extract_handle_js must be declared");
+
+  const checkJs = JSON.parse(`"${checkMatch[1]}"`);
+  const extractJs = JSON.parse(`"${extractMatch[1]}"`);
+  assert.match(checkJs, /\/logout/);
+  assert.match(extractJs, /\.dropdown-menu/);
+
+  // Simulate QOJ homepage where navbar dropdown has full URL https://qoj.ac/user/profile/Yuina2008
+  // while body announcements have relative /user/profile/Qingyu.
+  const makeEnv = ({ loggedIn, navHref, navText }) => ({
+    location: { pathname: "/" },
+    document: {
+      querySelector(sel) {
+        if (sel.includes("/logout")) {
+          return loggedIn ? { getAttribute: () => "https://qoj.ac/logout?_token=xyz" } : null;
+        }
+        if (sel.includes(".dropdown-menu") && navHref) {
+          return { getAttribute: () => navHref };
+        }
+        if (sel.includes(".uoj-username") && navText) {
+          return { textContent: navText };
+        }
+        return null;
+      },
+    },
+  });
+
+  // Logged out on homepage (even if body has user links) -> check_js must be false
+  assert.equal(
+    vm.runInNewContext(checkJs, makeEnv({ loggedIn: false, navHref: null, navText: null })),
+    false
+  );
+
+  // Logged in with absolute URL in navbar dropdown -> extracts Yuina2008, not body links
+  const loggedInEnv = makeEnv({
+    loggedIn: true,
+    navHref: "https://qoj.ac/user/profile/Yuina2008",
+    navText: "Yuina2008",
+  });
+  assert.equal(vm.runInNewContext(checkJs, loggedInEnv), true);
+  assert.equal(vm.runInNewContext(extractJs, loggedInEnv), "Yuina2008");
+
+  // Fallback to .nav-item.dropdown .uoj-username when href is absent
+  const fallbackEnv = makeEnv({
+    loggedIn: true,
+    navHref: null,
+    navText: "Yuina2008",
+  });
+  assert.equal(vm.runInNewContext(extractJs, fallbackEnv), "Yuina2008");
+});
+
+test("syncSubmissions skips rows whose submitter does not match requested handle", () => {
+  const mixedPage = `
+    <table><tbody>
+      <tr>
+        <td><a href="/submission/9003">#9003</a></td>
+        <td><a href="/problem/7060">#7060. Paper Grading</a></td>
+        <td><a href="https://qoj.ac/user/profile/Qingyu">Qingyu</a></td>
+        <td><a href="/submission/9003" class="uoj-score">100</a></td>
+        <td>10ms</td><td>4mb</td><td>C++20</td><td>1kb</td>
+        <td><time datetime="2026-12-02T05:46:00+08:00">2026-12-02 05:46:00</time></td>
+      </tr>
+      <tr>
+        <td><a href="/submission/9002">#9002</a></td>
+        <td><a href="/problem/16921">#16921. Railway Construction</a></td>
+        <td><span class="uoj-username">AnotherUser</span></td>
+        <td><a href="/submission/9002" class="uoj-score">100</a></td>
+        <td>10ms</td><td>4mb</td><td>C++20</td><td>1kb</td>
+        <td><time datetime="2026-12-02T05:29:00+08:00">2026-12-02 05:29:00</time></td>
+      </tr>
+      <tr>
+        <td><a href="/submission/9001">#9001</a></td>
+        <td><a href="/problem/1">#1. A + B</a></td>
+        <td><a href="/user/profile/yuina2008">yuina2008</a></td>
+        <td><a href="/submission/9001" class="uoj-score">100</a></td>
+        <td>10ms</td><td>4mb</td><td>C++20</td><td>1kb</td>
+        <td><time datetime="2026-12-02T06:00:00+08:00">2026-12-02 06:00:00</time></td>
+      </tr>
+    </tbody></table>
+  `;
+
+  const env = loadPlugin({
+    cookie: "UOJSESSID=abc",
+    kv: { "qoj_prob:1": JSON.stringify({ d: 0, t: "A + B" }) },
+    handler(url) {
+      if (url.includes("/submissions?submitter=Yuina2008&page=1")) {
+        return { status: 200, body: mixedPage };
+      }
+      return { status: 200, body: "<table><tbody></tbody></table>" };
+    },
+  });
+
+  const batch = env.plugin.syncSubmissions({ handle: "Yuina2008" }, null);
+  assert.equal(batch.submissions.length, 1);
+  assert.equal(batch.submissions[0].submission_id, "9001");
+  assert.equal(batch.submissions[0].problem_key, "QOJ1");
+});

@@ -648,11 +648,38 @@ function parseSubmissionsPage(html, handle) {
   let trMatch;
   while ((trMatch = trRe.exec(scope)) !== null) {
     const rowHtml = trMatch[1];
-    const subMatch = rowHtml.match(/href=["']\/submission\/(\d+)["']/i);
+    const subMatch = rowHtml.match(/href=["'](?:https?:\/\/(?:www\.)?qoj\.ac)?\/submission\/(\d+)["']/i);
     const probMatch = rowHtml.match(
-      /href=["'](\/(?:contest\/\d+\/)?problem\/(\d+))["'][^>]*>([\s\S]*?)<\/a>/i
+      /href=["']((?:https?:\/\/(?:www\.)?qoj\.ac)?\/(?:contest\/\d+\/)?problem\/(\d+))["'][^>]*>([\s\S]*?)<\/a>/i
     );
     if (!subMatch || !probMatch) continue;
+
+    // Verify submitter cell matches target handle so unfiltered/mismatched rows are never attributed to the user.
+    let rowSubmitter = null;
+    const submitterLinkMatch = rowHtml.match(
+      /href=["'](?:https?:\/\/(?:www\.)?qoj\.ac)?\/user\/profile\/([^"'/?#]+)["']/i
+    );
+    if (submitterLinkMatch) {
+      try {
+        rowSubmitter = decodeURIComponent(submitterLinkMatch[1]).trim();
+      } catch (_) {
+        rowSubmitter = submitterLinkMatch[1].trim();
+      }
+    } else {
+      const submitterSpanMatch = rowHtml.match(
+        /<span[^>]*class=["'][^"']*\buoj-username\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i
+      );
+      if (submitterSpanMatch) {
+        rowSubmitter = stripTags(submitterSpanMatch[1]);
+      }
+    }
+    if (
+      rowSubmitter &&
+      handle &&
+      rowSubmitter.toLowerCase() !== String(handle).trim().toLowerCase()
+    ) {
+      continue;
+    }
 
     const submissionId = subMatch[1];
     const problemHref = probMatch[1];
